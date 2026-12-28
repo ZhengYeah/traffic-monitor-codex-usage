@@ -156,7 +156,7 @@ static Monitor monitor;
 struct Item final: IPluginItem {
     const wchar_t* GetItemName() const override {return L"Codex 7d usage";}
     const wchar_t* GetItemId() const override {return L"CDXU0001";}
-    const wchar_t* GetItemLableText() const override {return L"Codex ";}
+    const wchar_t* GetItemLableText() const override {return L"Codex: ";}
     const wchar_t* GetItemValueSampleText() const override {return L"7d 100%";}
     const wchar_t* GetItemValueText() const override {
         static thread_local wchar_t value[40];
@@ -192,11 +192,11 @@ struct Plugin final: ITMPlugin {
     const wchar_t* GetTooltipInfo() override {
         static thread_local wchar_t text[320];
         AcquireSRWLockShared(&lock);
-        if(status) swprintf(text,320,L"Codex  %ls",status);
+        if(status) swprintf(text,320,L"Codex: %ls",status);
         else {
             wchar_t v[40],tip[128];
             formatWindow(weekly,v,tip,L"7d",time(nullptr));
-            swprintf(text,320,L"Codex  %ls",tip);
+            swprintf(text,320,L"Codex: %ls",tip);
         }
         ReleaseSRWLockShared(&lock);
         return text;

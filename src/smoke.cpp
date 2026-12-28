@@ -29,7 +29,7 @@ int main(int argc,char** argv){
     for(int i=0;i<100;i++){
         plugin->DataRequired();
         if(!wcscmp(item->GetItemValueText(),L"7d 62%") &&
-           !wcscmp(plugin->GetTooltipInfo(),L"Codex  7d 62% used")){
+           !wcscmp(plugin->GetTooltipInfo(),L"Codex: 7d 62% used")){
             wprintf(L"PASS\n%ls\n",plugin->GetTooltipInfo());
             return 0;
         }
