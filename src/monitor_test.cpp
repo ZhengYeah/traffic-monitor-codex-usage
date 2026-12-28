@@ -8,7 +8,7 @@
 #include <initializer_list>
 
 // Exercise the production monitor with real local pipes and a controllable clock.
-// No process is launched, and advancing an hour does not make the test wait.
+// No process is launched, and advancing 30 minutes does not make the test wait.
 static ULONGLONG clockNow=10000;
 static ULONGLONG fakeTick(){return clockNow;}
 #define GetTickCount64 fakeTick
@@ -54,7 +54,7 @@ int main(){
     MockConnection connection;
     auto& subject=connection.subject;
 
-    // Completing initialization immediately requests quota, without an hour delay.
+    // Completing initialization immediately requests quota, without a refresh delay.
     subject.waiting=1;
     subject.deadline=clockNow+30000;
     connection.reply("{\"id\":1,\"result\":{}}\n");
@@ -69,14 +69,14 @@ int main(){
     assert(subject.waiting==0 && subject.status==nullptr && subject.weekly.used==62);
     const ULONGLONG firstReplyAt=clockNow;
 
-    // Normal host callbacks, including the old one-minute interval, must not poll.
-    for(ULONGLONG elapsed: {1ULL,60000ULL,3599999ULL}){
+    // Host callbacks before the 30-minute boundary must not poll.
+    for(ULONGLONG elapsed: {1ULL,60000ULL,1799999ULL}){
         clockNow=firstReplyAt+elapsed;
         subject.tick();
         connection.expectRequests("");
         assert(subject.waiting==0 && subject.weekly.used==62);
     }
-    clockNow=firstReplyAt+3600000;
+    clockNow=firstReplyAt+1800000;
     subject.tick();
     connection.expectRequests(queryMessage);
     assert(subject.waiting==2);
@@ -93,15 +93,15 @@ int main(){
     assert(subject.waiting==0 && subject.status==nullptr && subject.weekly.used==64);
     const ULONGLONG secondReplyAt=clockNow;
 
-    clockNow=secondReplyAt+3599999;
+    clockNow=secondReplyAt+1799999;
     subject.tick();
     connection.expectRequests("");
-    clockNow=secondReplyAt+3600000;
+    clockNow=secondReplyAt+1800000;
     subject.tick();
     connection.expectRequests(queryMessage);
     assert(subject.waiting==2);
 
-    // An unanswered refresh clears the data at 30 seconds and retries hourly.
+    // An unanswered refresh clears the data at 30 seconds and retries after 30 minutes.
     clockNow+=29999;
     subject.tick();
     assert(subject.waiting==2 && subject.weekly.used==64);
@@ -111,12 +111,12 @@ int main(){
     assert(!subject.server.process.h && !subject.server.input.h && !subject.server.output.h);
     assert(subject.status && !wcscmp(subject.status,L"Codex timed out"));
     const ULONGLONG failedAt=clockNow;
-    assert(subject.next==failedAt+3600000);
-    for(ULONGLONG elapsed: {60000ULL,3599999ULL}){
+    assert(subject.next==failedAt+1800000);
+    for(ULONGLONG elapsed: {60000ULL,1799999ULL}){
         clockNow=failedAt+elapsed;
         subject.tick();
         assert(!subject.server.process.h && subject.waiting==0 && subject.weekly.used==-1);
-        assert(subject.next==failedAt+3600000);
+        assert(subject.next==failedAt+1800000);
         assert(!wcscmp(subject.status,L"Codex timed out"));
     }
 

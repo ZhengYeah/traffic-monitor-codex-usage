@@ -1,14 +1,13 @@
 # Codex Monitor 1.1 for Windows x64
 
-This unofficial TrafficMonitor plugin shows the percentage of ChatGPT Codex quota used in the seven-day window. A display of **7d 62%** means 62% of that quota has been used. Hover for its reset date and time in local time. Usage refreshes once per hour while TrafficMonitor is running, with an initial fetch at startup. The plugin does not calculate token totals, API costs or network traffic.
+This unofficial TrafficMonitor plugin shows the percentage of ChatGPT Codex quota used in the seven-day window. A display of **7d 62%** means 62% of that quota has been used. Hover for its reset date and time in local time. Usage refreshes every 30 minutes while TrafficMonitor is running, with an initial fetch at startup. The plugin does not calculate token totals, API costs or network traffic.
 
 ## Install
 
-1. Use a recent x64 TrafficMonitor with plugin support and the native Windows Codex CLI. Run `codex --version` and `codex login status` in Windows PowerShell. If needed, run `codex login` and sign in with ChatGPT. A WSL-only install or an API key alone will not provide these ChatGPT quotas.
-2. Extract the archive. Optionally run `.\SmokeTest.exe` in PowerShell from this directory. It loads the adjacent DLL and uses itself as a mock server. Expect PASS and 7d 62% used. This does not contact OpenAI.
-3. Exit TrafficMonitor from its tray menu. Copy only CodexMonitor.dll into the plugins folder beside TrafficMonitor.exe. Create the folder if missing.
-4. Restart TrafficMonitor. Right-click its taskbar panel, open Display Settings and enable **Codex 7d usage**. In Chinese, use 显示设置. Check Options > General > Plugin Management (选项 > 常规设置 > 插件管理) if missing.
-5. Allow a few seconds for the initial fetch. Only the seven-day window is displayed. If the account does not report one, the item shows **--**.
+1. Install the native Windows Codex CLI. Run `codex --version` and `codex login status` in Windows PowerShell. If needed, run `codex login` and sign in with ChatGPT. A WSL-only install or an API key alone will not provide these ChatGPT quotas. 
+2. Exit TrafficMonitor from its tray menu. Copy only CodexMonitor.dll into the `plugins` folder beside TrafficMonitor.exe. Create the folder if missing.
+3. Restart TrafficMonitor. Right-click its taskbar panel, open Display Settings and enable **Codex 7d usage**. 
+4. Allow a few seconds for the initial fetch.
 
 ## Troubleshooting
 
@@ -25,9 +24,9 @@ This unofficial TrafficMonitor plugin shows the percentage of ChatGPT Codex quot
 
 ## Operation and verification
 
-Loading the plugin launches a hidden codex.exe app-server on the first monitoring callback, even if its item is hidden. It uses the CLI's existing sign-in, communicates over private standard I/O pipes and asks for account/rateLimits/read immediately after initialization, then once per hour while TrafficMonitor runs. The seven-day window is identified by its reported duration (10,080 minutes), whether it appears as the primary or secondary window. The CLI needs network access. The plugin creates no chat turns, reads no credential files directly and writes no usage logs. A timeout after 30 seconds or a disconnect clears the display and schedules a retry after one hour. A Windows job object closes the child when the host exits.
+Loading the plugin launches a hidden codex.exe app-server on the first monitoring callback, even if its item is hidden. It uses the CLI's existing sign-in, communicates over private standard I/O pipes and asks for account/rateLimits/read immediately after initialization, then every 30 minutes while TrafficMonitor runs. The seven-day window is identified by its reported duration (10,080 minutes), whether it appears as the primary or secondary window. The CLI needs network access. The plugin creates no chat turns, reads no credential files directly and writes no usage logs. A timeout after 30 seconds or a disconnect clears the display and schedules a retry after 30 minutes. A Windows job object closes the child when the host exits.
 
-The source includes tests for quota parsing, seven-day window selection and used-percentage formatting. Monitor tests use a simulated clock and local pipes to check startup requests, hourly refreshes and timeout retries. The bundled smoke test exercises the Windows plugin interface, single-item display, process startup and pipe exchange with synthetic data. These checks do not verify live authenticated results or integration with the TrafficMonitor user interface.
+The source includes tests for quota parsing, seven-day window selection and used-percentage formatting. Monitor tests use a simulated clock and local pipes to check startup requests, 30-minute refreshes and timeout retries. The bundled smoke test exercises the Windows plugin interface, single-item display, process startup and pipe exchange with synthetic data. 
 
 ## Sources and notices
 

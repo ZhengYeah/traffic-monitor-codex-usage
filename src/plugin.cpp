@@ -89,7 +89,7 @@ struct Server {
     }
     void stop(){input.close();output.close();job.close();process.close();length=0;}
 };
-static constexpr ULONGLONG refreshIntervalMs=60ULL*60*1000;
+static constexpr ULONGLONG refreshIntervalMs=30ULL*60*1000;
 static Window weekly;
 static const wchar_t* status=L"Connecting...";
 static SRWLOCK lock=SRWLOCK_INIT;
@@ -184,7 +184,7 @@ struct Plugin final: ITMPlugin {
         switch(i){
         case TMI_NAME:return L"Codex Monitor";
         case TMI_VERSION:return L"1.1.0";
-        case TMI_DESCRIPTION:return L"ChatGPT Codex 7-day quota usage (hourly)";
+        case TMI_DESCRIPTION:return L"ChatGPT Codex 7-day quota usage (every 30 minutes)";
         case TMI_AUTHOR:return L"Codex Monitor contributors";
         default:return L"";
         }
