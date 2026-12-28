@@ -1,6 +1,8 @@
-# Codex Monitor 1.1 for Windows x64
+# Codex Usage Monitor (TrafficMonitor plugin)
 
-This unofficial TrafficMonitor plugin shows the percentage of ChatGPT Codex quota used in the seven-day window. A display of **7d 62%** means 62% of that quota has been used. Hover for its reset date and time in local time. Usage refreshes every 30 minutes while TrafficMonitor is running, with an initial fetch at startup. The plugin does not calculate token totals, API costs or network traffic.
+This unofficial **TrafficMonitor** plugin shows the percentage of ChatGPT Codex quota used in the seven-day window. A display of **7d 62%** means 62% of that quota has been used. Hover for its reset date and time in local time. Usage refreshes every 30 minutes while TrafficMonitor is running, with an initial fetch at startup. The plugin does not calculate token totals, API costs or network traffic.
+
+![Screenshot of the plugin](screenshot.png)
 
 ## Install
 
