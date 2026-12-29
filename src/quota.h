@@ -52,7 +52,7 @@ inline void formatWindow(Window w,wchar_t* value,wchar_t* tip,const wchar_t* fal
 #else
         if(localtime_r(&w.reset,&t))
 #endif
-            wcsftime(reset,64,L"  resets %m-%d %H:%M",&t);
+            wcsftime(reset,64,L", resets %m-%d %H:%M",&t);
     }
     swprintf(value,40,L"%ls %d%%",label,w.used);
     swprintf(tip,128,L"%ls used%ls",value,reset);
