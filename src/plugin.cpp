@@ -90,6 +90,7 @@ struct Server {
     void stop(){input.close();output.close();job.close();process.close();length=0;}
 };
 static constexpr ULONGLONG refreshIntervalMs=30ULL*60*1000;
+static constexpr ULONGLONG firstRetryMs=15ULL*1000;
 static Window weekly;
 static const wchar_t* status=L"Connecting...";
 static SRWLOCK lock=SRWLOCK_INIT;
@@ -97,10 +98,13 @@ struct Monitor {
     Server server;
     Window weekly;
     const wchar_t* status=L"Connecting...";
-    ULONGLONG next=0,deadline=0;
+    ULONGLONG next=0,deadline=0,retryDelayMs=firstRetryMs;
     int waiting=0;
     void fail(const wchar_t* why) {
-        server.stop(); waiting=0; next=GetTickCount64()+refreshIntervalMs;
+        server.stop(); waiting=0; next=GetTickCount64()+retryDelayMs;
+        // Retry transient startup errors and lost CLI connections without polling on every tick.
+        retryDelayMs*=2;
+        if(retryDelayMs>refreshIntervalMs) retryDelayMs=refreshIntervalMs;
         status=why; weekly=Window{};
     }
     bool query(){
@@ -115,7 +119,8 @@ struct Monitor {
         if(waiting==1) {
             if(!server.send("{\"method\":\"initialized\",\"params\":{}}\n") || !query()) fail(L"Handshake failed");
         } else {
-            status=parseLimits(result,weekly)?nullptr:L"No 7d quota reported. Check ChatGPT sign-in.";
+            if(!parseLimits(result,weekly)) return fail(L"No 7d quota reported. Check ChatGPT sign-in.");
+            status=nullptr; retryDelayMs=firstRetryMs;
             waiting=0; next=GetTickCount64()+refreshIntervalMs;
         }
     }
@@ -127,7 +132,7 @@ struct Monitor {
             if(!executable(path)) return fail(L"Set CODEX_MONITOR_EXE to the full path of codex.exe");
             if(!server.start(path)) return fail(L"Could not launch codex.exe app-server");
             waiting=1; deadline=now+30000; status=L"Connecting...";
-            if(!server.send("{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"traffic_monitor_codex\",\"title\":\"Codex Monitor\",\"version\":\"1.1.0\"}}}\n"))
+            if(!server.send("{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"traffic_monitor_codex\",\"title\":\"Codex Monitor\",\"version\":\"1.1.1\"}}}\n"))
                 return fail(L"Initialization failed");
             return;
         }
@@ -183,7 +188,7 @@ struct Plugin final: ITMPlugin {
     const wchar_t* GetInfo(PluginInfoIndex i) override {
         switch(i){
         case TMI_NAME:return L"Codex Monitor";
-        case TMI_VERSION:return L"1.1.0";
+        case TMI_VERSION:return L"1.1.1";
         case TMI_DESCRIPTION:return L"ChatGPT Codex 7-day quota usage (every 30 minutes)";
         case TMI_AUTHOR:return L"Codex Monitor contributors";
         default:return L"";

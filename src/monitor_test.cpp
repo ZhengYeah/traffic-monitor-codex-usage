@@ -21,12 +21,18 @@ struct MockConnection {
     Monitor subject;
     Handle requests,replies;
 
-    MockConnection(){
+    MockConnection(){connect();}
+
+    void connect(){
+        requests.close();
+        replies.close();
         assert(CreatePipe(&requests.h,&subject.server.input.h,nullptr,0));
         assert(CreatePipe(&subject.server.output.h,&replies.h,nullptr,0));
         // tick() needs a live connection marker, but does not inspect this handle.
         subject.server.process.h=CreateEventW(nullptr,FALSE,FALSE,nullptr);
         assert(subject.server.process.h);
+        subject.waiting=1;
+        subject.deadline=clockNow+30000;
     }
 
     void reply(const char* message){
@@ -55,8 +61,6 @@ int main(){
     auto& subject=connection.subject;
 
     // Completing initialization immediately requests quota, without a refresh delay.
-    subject.waiting=1;
-    subject.deadline=clockNow+30000;
     connection.reply("{\"id\":1,\"result\":{}}\n");
     subject.tick();
     connection.expectRequests("{\"method\":\"initialized\",\"params\":{}}\n"
@@ -101,7 +105,7 @@ int main(){
     connection.expectRequests(queryMessage);
     assert(subject.waiting==2);
 
-    // An unanswered refresh clears the data at 30 seconds and retries after 30 minutes.
+    // An unanswered refresh clears the data at 30 seconds and retries after 15 seconds.
     clockNow+=29999;
     subject.tick();
     assert(subject.waiting==2 && subject.weekly.used==64);
@@ -110,15 +114,51 @@ int main(){
     assert(subject.waiting==0 && subject.weekly.used==-1);
     assert(!subject.server.process.h && !subject.server.input.h && !subject.server.output.h);
     assert(subject.status && !wcscmp(subject.status,L"Codex timed out"));
-    const ULONGLONG failedAt=clockNow;
-    assert(subject.next==failedAt+1800000);
-    for(ULONGLONG elapsed: {60000ULL,1799999ULL}){
-        clockNow=failedAt+elapsed;
+    assert(subject.next==clockNow+15000);
+
+    // The invalid pin makes every retry fail without launching a real CLI.
+    for(ULONGLONG delay: {30000ULL,60000ULL,120000ULL,240000ULL,480000ULL,960000ULL,1800000ULL,1800000ULL}){
+        const auto due=subject.next;
+        clockNow=due-1;
+        subject.tick();
+        assert(subject.next==due);
+        clockNow=due;
         subject.tick();
         assert(!subject.server.process.h && subject.waiting==0 && subject.weekly.used==-1);
-        assert(subject.next==failedAt+1800000);
-        assert(!wcscmp(subject.status,L"Codex timed out"));
+        assert(subject.next==due+delay);
     }
+
+    // A successful reading restores normal polling and resets the failure delay.
+    clockNow=subject.next;
+    connection.connect();
+    connection.reply("{\"id\":1,\"result\":{}}\n"
+                     "{\"id\":2,\"result\":{\"rateLimits\":{\"primary\":{\"usedPercent\":65,\"windowDurationMins\":10080}}}}\n");
+    subject.tick();
+    assert(subject.weekly.used==65 && !subject.status && subject.next==clockNow+1800000);
+
+    // A CLI exit between polls must trigger recovery even with no request pending.
+    connection.replies.close();
+    ++clockNow;
+    subject.tick();
+    assert(!subject.server.process.h && subject.weekly.used==-1 && subject.next==clockNow+15000);
+    assert(subject.status && !wcscmp(subject.status,L"Codex disconnected"));
+
+    // A successful handshake alone does not reset backoff if the quota request fails.
+    clockNow=subject.next;
+    connection.connect();
+    connection.reply("{\"id\":1,\"result\":{}}\n");
+    subject.tick();
+    assert(subject.waiting==2);
+    connection.reply("{\"id\":2,\"error\":{\"message\":\"offline\"}}\n");
+    subject.tick();
+    assert(!subject.server.process.h && subject.waiting==0 && subject.next==clockNow+30000);
+
+    // A reply without a weekly window is still a failed reading.
+    clockNow=subject.next;
+    connection.connect();
+    connection.reply("{\"id\":1,\"result\":{}}\n{\"id\":2,\"result\":{\"rateLimits\":{}}}\n");
+    subject.tick();
+    assert(!subject.server.process.h && subject.weekly.used==-1 && subject.next==clockNow+60000);
 
     puts("Monitor timing tests passed");
 }
