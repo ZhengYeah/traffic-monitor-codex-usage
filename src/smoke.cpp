@@ -14,8 +14,10 @@ int main(int argc,char** argv){
         }
         return 0;
     }
+    // Only expose the test app-server that build.cmd stages as mock\codex.exe.
     wchar_t path[MAX_PATH]={};
-    if(!GetModuleFileNameW(nullptr,path,MAX_PATH) || !SetEnvironmentVariableW(L"CODEX_MONITOR_EXE",path)) return 1;
+    DWORD n=GetFullPathNameW(L"mock",MAX_PATH,path,nullptr);
+    if(!n || n>=MAX_PATH || !SetEnvironmentVariableW(L"PATH",path)) return 1;
     auto dll=LoadLibraryW(L".\\CodexMonitor.dll");
     if(!dll) return 2;
     auto get=(ITMPlugin*(*)())GetProcAddress(dll,"TMPluginGetInstance");

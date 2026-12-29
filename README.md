@@ -14,7 +14,7 @@ This unofficial [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor)
 ## Troubleshooting
 
 - Two dashes mean unavailable, expired or waiting for fresh data. Check the tooltip. Run Codex under the same Windows user as TrafficMonitor. Use the normal non-elevated account.
-- The plugin searches absolute drive paths in PATH for codex.exe and common global npm layouts. For a custom install, locate the trusted native codex.exe, not a .cmd or .ps1 wrapper. For npm try `Get-ChildItem (npm root -g)\\@openai -Filter codex.exe -Recurse` in PowerShell.
+- The plugin searches absolute drive paths in `PATH` for `codex.exe` and common global npm layouts. For a custom install, add the folder containing the native `codex.exe` to `PATH` and restart TrafficMonitor. For npm try `Get-ChildItem (npm root -g)\@openai -Filter codex.exe -Recurse` in PowerShell.
 - The binaries are unsigned. To build locally, run `build.cmd` from an x64 Native Tools Command Prompt for Visual Studio 2022 with Desktop development with C++, or with x64 MinGW-w64 `gcc` and `g++` on PATH. This builds and tests in `out`. Use the DLL from `out`.
 - To remove the plugin, exit TrafficMonitor, delete its copy of CodexMonitor.dll and restart.
 

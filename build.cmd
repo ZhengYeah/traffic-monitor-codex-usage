@@ -29,6 +29,8 @@ g++ -std=c++17 -O2 -static -s ..\src\smoke.cpp -o SmokeTest.exe || exit /b 1
 :test
 .\QuotaTest.exe || exit /b 1
 .\MonitorTest.exe || exit /b 1
+if not exist mock mkdir mock || exit /b 1
+copy /Y SmokeTest.exe mock\codex.exe >nul || exit /b 1
 .\SmokeTest.exe || exit /b 1
 exit /b 0
 

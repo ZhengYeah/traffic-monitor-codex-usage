@@ -56,7 +56,7 @@ struct MockConnection {
 
 int main(){
     // A regression in retry timing must never fall through to launching a real CLI.
-    assert(SetEnvironmentVariableW(L"CODEX_MONITOR_EXE",L"invalid-test-executable"));
+    if(!SetEnvironmentVariableW(L"PATH",L"")) return 1;
     MockConnection connection;
     auto& subject=connection.subject;
 
@@ -116,7 +116,7 @@ int main(){
     assert(subject.status && !wcscmp(subject.status,L"Codex timed out"));
     assert(subject.next==clockNow+15000);
 
-    // The invalid pin makes every retry fail without launching a real CLI.
+    // With an empty PATH, every retry fails during executable lookup.
     for(ULONGLONG delay: {30000ULL,60000ULL,120000ULL,240000ULL,480000ULL,960000ULL,1800000ULL,1800000ULL}){
         const auto due=subject.next;
         clockNow=due-1;
@@ -125,6 +125,7 @@ int main(){
         clockNow=due;
         subject.tick();
         assert(!subject.server.process.h && subject.waiting==0 && subject.weekly.used==-1);
+        assert(subject.status && wcsstr(subject.status,L"codex.exe not found"));
         assert(subject.next==due+delay);
     }
 

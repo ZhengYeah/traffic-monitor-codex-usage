@@ -6,13 +6,10 @@
 #include "PluginInterface.h"
 #include "quota.h"
 
-// Resolve only a native executable. Never run a shell or search the working directory.
+// Resolve a native executable codex.exe file.
 static bool executable(wchar_t* path) {
-    DWORD n=GetEnvironmentVariableW(L"CODEX_MONITOR_EXE",path,MAX_PATH);
-    if(n) return n<MAX_PATH && path[1]==L':' && path[2]==L'\\' && !wcschr(path,L'"') &&
-        GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES;
     static wchar_t dirs[32768];
-    n=GetEnvironmentVariableW(L"PATH",dirs,32768);
+    DWORD n=GetEnvironmentVariableW(L"PATH",dirs,32768);
     if(!n || n>=32768) return false;
     for(auto dir=dirs;dir && *dir;) {
         auto next=wcschr(dir,L';');
@@ -36,11 +33,15 @@ static bool executable(wchar_t* path) {
     }
     return false;
 }
+
+// Owns a Windows handle and closes it automatically on destruction.
 struct Handle {
     HANDLE h=nullptr;
     void close(){ if(h && h!=INVALID_HANDLE_VALUE) CloseHandle(h); h=nullptr; }
     ~Handle(){close();}
 };
+
+// Starts and stops the Codex app-server process and manages its input and output pipes.
 struct Server {
     Handle input,output,process,job;
     char line[262144];
@@ -94,6 +95,9 @@ static constexpr ULONGLONG firstRetryMs=15ULL*1000;
 static Window weekly;
 static const wchar_t* status=L"Connecting...";
 static SRWLOCK lock=SRWLOCK_INIT;
+
+// Initializes the Codex session and polls for seven-day quota usage.
+// Each tick processes available replies, checks timeouts and schedules retries.
 struct Monitor {
     Server server;
     Window weekly;
@@ -129,7 +133,7 @@ struct Monitor {
         if(!server.process.h) {
             if(now<next) return;
             wchar_t path[MAX_PATH]={};
-            if(!executable(path)) return fail(L"Set CODEX_MONITOR_EXE to the full path of codex.exe");
+            if(!executable(path)) return fail(L"codex.exe not found. Add its folder to PATH and restart TrafficMonitor.");
             if(!server.start(path)) return fail(L"Could not launch codex.exe app-server");
             waiting=1; deadline=now+30000; status=L"Connecting...";
             if(!server.send("{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"traffic_monitor_codex\",\"title\":\"Codex Monitor\",\"version\":\"1.1.1\"}}}\n"))
@@ -158,6 +162,8 @@ struct Monitor {
     }
 };
 static Monitor monitor;
+
+// Defines the TrafficMonitor taskbar item and formats the latest seven-day usage percentage.
 struct Item final: IPluginItem {
     const wchar_t* GetItemName() const override {return L"Codex 7d usage";}
     const wchar_t* GetItemId() const override {return L"CDXU0001";}
@@ -172,6 +178,9 @@ struct Item final: IPluginItem {
         return value;
     }
 };
+
+// Handles TrafficMonitor callbacks, updates the shared quota and status,
+// and provides the display item, tooltip and plugin metadata.
 struct Plugin final: ITMPlugin {
     Item item;
     IPluginItem* GetItem(int i) override {return i==0?&item:nullptr;}
