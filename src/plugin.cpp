@@ -2,6 +2,7 @@
 #define _WIN32_WINNT 0x0601
 #endif
 #include <windows.h>
+#include <shellapi.h>
 #include <stdio.h>
 #include "PluginInterface.h"
 #include "quota.h"
@@ -169,6 +170,12 @@ struct Item final: IPluginItem {
     const wchar_t* GetItemId() const override {return L"CDXU0001";}
     const wchar_t* GetItemLableText() const override {return L"Codex: ";}
     const wchar_t* GetItemValueSampleText() const override {return L"7d 100%";}
+    int OnMouseEvent(MouseEventType type,int,int,void* hWnd,int) override {
+        if(type!=MT_DBCLICKED) return 0;
+        ShellExecuteW(static_cast<HWND>(hWnd),L"open",L"https://chatgpt.com/",nullptr,nullptr,SW_SHOWNORMAL);
+        // Consume the double-click so TrafficMonitor does not also run its default action.
+        return 1;
+    }
     const wchar_t* GetItemValueText() const override {
         static thread_local wchar_t value[40];
         wchar_t tip[128];

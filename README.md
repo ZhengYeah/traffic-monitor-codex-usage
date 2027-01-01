@@ -4,6 +4,8 @@ This unofficial [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor)
 
 ![Screenshot of the plugin](screenshot.png)
 
+Double-click the Codex usage area to open [ChatGPT](https://chatgpt.com/) in your default browser.
+
 ## Install
 
 1. Install the native Windows Codex CLI. Run `codex --version` in Windows PowerShell to verify the installation. If needed, run `codex login` and sign in with ChatGPT. A WSL-only install or an API key alone will not provide these ChatGPT quotas. 
